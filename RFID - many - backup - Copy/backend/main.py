@@ -7,6 +7,7 @@ from datetime import datetime
 from fastapi.websockets import WebSocket, WebSocketDisconnect
 from ws_manager import manager
 import asyncio
+import os
 
 # import routers
 from routers.users import router as users_router
@@ -27,14 +28,24 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="RFID Management System",
-    description="ระบบจัดการ RFID Scanner และ Tag Tracking",
+    description="RFID Asset Management API",
     version="1.0.0"
 )
 
-# CORS middleware
+# CORS configuration สำหรับ production
+origins = [
+    "http://localhost:3000",
+    "http://localhost:5173",
+    "https://your-frontend-name.vercel.app",  # จะอัปเดตทีหลัง
+]
+
+# เพิ่ม origins จาก environment variable
+if os.getenv("CORS_ORIGINS"):
+    origins.extend(os.getenv("CORS_ORIGINS").split(","))
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # ใน production ควรระบุ domain ที่อนุญาต
+    allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -108,4 +119,5 @@ async def websocket_endpoint(websocket: WebSocket):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    port = int(os.getenv("PORT", 8000))
+    uvicorn.run("main:app", host="0.0.0.0", port=port, reload=False)
